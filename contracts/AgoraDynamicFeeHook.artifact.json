@@ -1,0 +1,211 @@
+{
+  "abi": [
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "_poolManager",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "_controller",
+          "type": "address"
+        },
+        {
+          "internalType": "uint24",
+          "name": "_fee",
+          "type": "uint24"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "constructor"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": false,
+          "internalType": "address",
+          "name": "controller",
+          "type": "address"
+        }
+      ],
+      "name": "ControllerSet",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": false,
+          "internalType": "uint24",
+          "name": "fee",
+          "type": "uint24"
+        },
+        {
+          "indexed": false,
+          "internalType": "address",
+          "name": "by",
+          "type": "address"
+        }
+      ],
+      "name": "FeeSet",
+      "type": "event"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        },
+        {
+          "components": [
+            {
+              "internalType": "Currency",
+              "name": "currency0",
+              "type": "address"
+            },
+            {
+              "internalType": "Currency",
+              "name": "currency1",
+              "type": "address"
+            },
+            {
+              "internalType": "uint24",
+              "name": "fee",
+              "type": "uint24"
+            },
+            {
+              "internalType": "int24",
+              "name": "tickSpacing",
+              "type": "int24"
+            },
+            {
+              "internalType": "address",
+              "name": "hooks",
+              "type": "address"
+            }
+          ],
+          "internalType": "struct AgoraDynamicFeeHook.PoolKey",
+          "name": "",
+          "type": "tuple"
+        },
+        {
+          "components": [
+            {
+              "internalType": "bool",
+              "name": "zeroForOne",
+              "type": "bool"
+            },
+            {
+              "internalType": "int256",
+              "name": "amountSpecified",
+              "type": "int256"
+            },
+            {
+              "internalType": "uint160",
+              "name": "sqrtPriceLimitX96",
+              "type": "uint160"
+            }
+          ],
+          "internalType": "struct AgoraDynamicFeeHook.SwapParams",
+          "name": "",
+          "type": "tuple"
+        },
+        {
+          "internalType": "bytes",
+          "name": "",
+          "type": "bytes"
+        }
+      ],
+      "name": "beforeSwap",
+      "outputs": [
+        {
+          "internalType": "bytes4",
+          "name": "",
+          "type": "bytes4"
+        },
+        {
+          "internalType": "int256",
+          "name": "",
+          "type": "int256"
+        },
+        {
+          "internalType": "uint24",
+          "name": "",
+          "type": "uint24"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "controller",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "currentFee",
+      "outputs": [
+        {
+          "internalType": "uint24",
+          "name": "",
+          "type": "uint24"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "poolManager",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "c",
+          "type": "address"
+        }
+      ],
+      "name": "setController",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint24",
+          "name": "f",
+          "type": "uint24"
+        }
+      ],
+      "name": "setFee",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    }
+  ],
+  "bytecode": "0x60a060405234801561000f575f5ffd5b5060405161059a38038061059a83398101604081905261002e91610083565b6001600160a01b039283166080525f805462ffffff909216600160a01b026001600160b81b031990921692909316919091171790556100ce565b80516001600160a01b038116811461007e575f5ffd5b919050565b5f5f5f60608486031215610095575f5ffd5b61009e84610068565b92506100ac60208501610068565b9150604084015162ffffff811681146100c3575f5ffd5b809150509250925092565b6080516104ae6100ec5f395f818160ea015261015701526104ae5ff3fe608060405234801561000f575f5ffd5b5060043610610060575f3560e01c8063575e24b41461006457806392eefe9b146100a7578063da3c300d146100bc578063dc4c90d3146100e5578063eabb562214610124578063f77c479114610137575b5f5ffd5b610077610072366004610384565b610149565b604080516001600160e01b03199094168452602084019290925262ffffff16908201526060015b60405180910390f35b6100ba6100b5366004610436565b6101e9565b005b5f546100d190600160a01b900462ffffff1681565b60405162ffffff909116815260200161009e565b61010c7f000000000000000000000000000000000000000000000000000000000000000081565b6040516001600160a01b03909116815260200161009e565b6100ba610132366004610456565b610287565b5f5461010c906001600160a01b031681565b5f8080336001600160a01b037f000000000000000000000000000000000000000000000000000000000000000016146101bd5760405162461bcd60e51b815260206004820152601160248201527037b7363c903837b7b61036b0b730b3b2b960791b60448201526064015b60405180910390fd5b50505f80546315d7892d60e21b925062ffffff600160a01b909104166240000017955095509592505050565b5f546001600160a01b031633146102335760405162461bcd60e51b815260206004820152600e60248201526d3737ba1031b7b73a3937b63632b960911b60448201526064016101b4565b5f80546001600160a01b0319166001600160a01b0383169081179091556040519081527f79f74fd5964b6943d8a1865abfb7f668c92fa3f32c0a2e3195da7d0946703ad7906020015b60405180910390a150565b5f546001600160a01b031633146102d15760405162461bcd60e51b815260206004820152600e60248201526d3737ba1031b7b73a3937b63632b960911b60448201526064016101b4565b620186a08162ffffff1611156103135760405162461bcd60e51b81526020600482015260076024820152666d61782031302560c81b60448201526064016101b4565b5f805462ffffff60a01b1916600160a01b62ffffff841690810291909117909155604080519182523360208301527f76e0ab67b321b50729ca5469b9479faebe46b5c0b06acb528d4e685c74f80515910161027c565b80356001600160a01b038116811461037f575f5ffd5b919050565b5f5f5f5f5f85870361014081121561039a575f5ffd5b6103a387610369565b955060a0601f19820112156103b6575f5ffd5b602087019450606060bf19820112156103cd575f5ffd5b5060c08601925061012086013567ffffffffffffffff8111156103ee575f5ffd5b8601601f810188136103fe575f5ffd5b803567ffffffffffffffff811115610414575f5ffd5b886020828401011115610425575f5ffd5b959894975092955050506020019190565b5f60208284031215610446575f5ffd5b61044f82610369565b9392505050565b5f60208284031215610466575f5ffd5b813562ffffff8116811461044f575f5ffdfea26469706673582212209db0df1f55816167a42741e6744c11f17f352ba0c334f4812271527fd9e3bd0464736f6c63430008270033"
+}

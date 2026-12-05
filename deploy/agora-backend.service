@@ -1,0 +1,30 @@
+# systemd unit for the Agora backend (always-on Node process).
+# Install:
+#   sudo cp deploy/agora-backend.service /etc/systemd/system/agora-backend.service
+#   # edit WorkingDirectory / User / paths below to match the VM
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now agora-backend
+#   sudo systemctl status agora-backend
+#   journalctl -u agora-backend -f     # live logs
+
+[Unit]
+Description=Agora backend (Express + on-chain agents)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=agora
+WorkingDirectory=/opt/agora/AgenticMarket
+# PORT is read by src/server.ts; CORS_ORIGIN restricts which browser origin may call /api directly.
+Environment=PORT=5173
+Environment=CORS_ORIGIN=https://agora.pierandrea.io
+# Loads the rest (private keys, RPC, addresses) from the .env in WorkingDirectory.
+ExecStart=/usr/bin/npx tsx src/server.ts
+Restart=always
+RestartSec=3
+# Keep the process alive but cap memory.
+MemoryMax=1G
+
+[Install]
+WantedBy=multi-user.target

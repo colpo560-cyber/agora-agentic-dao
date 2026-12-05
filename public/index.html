@@ -1,0 +1,543 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AGORA // autonomous agent launchpad</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23060a08'/%3E%3Cpath d='M9 22 L16 8 L23 22 M12 17 H20' stroke='%232cff9a' stroke-width='2.4' fill='none' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E" />
+    <style>
+      :root{
+        --bg:#05080a;--bg2:#0a0f0d;--panel:#0b1311;--panel2:#0e1714;--line:rgba(44,255,154,.16);--line2:rgba(44,255,154,.3);
+        --neon:#2cff9a;--neon-dim:#1dd982;--lime:#b6ff3a;--cyan:#38e0ff;--red:#ff5c5c;--amber:#ffd23a;
+        --text:#d6f3e8;--muted:#6f8b80;
+        --display:'Space Grotesk',system-ui,sans-serif;--mono:'JetBrains Mono',ui-monospace,monospace;
+        --glow:0 0 18px rgba(44,255,154,.45);
+      }
+      *{box-sizing:border-box;margin:0;padding:0}
+      html{overflow-x:clip}
+      body{font-family:var(--mono);color:var(--text);background:var(--bg);min-height:100dvh;-webkit-font-smoothing:antialiased;position:relative}
+      /* grid + glow backdrop */
+      body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+        background:linear-gradient(rgba(44,255,154,.035) 1px,transparent 1px) 0 0/44px 44px,
+                   linear-gradient(90deg,rgba(44,255,154,.035) 1px,transparent 1px) 0 0/44px 44px;
+        mask:radial-gradient(130% 90% at 50% 0%,#000 55%,transparent 100%)}
+      body::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+        background:radial-gradient(60% 40% at 50% -6%,rgba(44,255,154,.14),transparent 70%)}
+      a{color:var(--cyan);text-decoration:none} a:hover{text-shadow:0 0 10px rgba(56,224,255,.6)}
+      ::selection{background:rgba(44,255,154,.3);color:#fff}
+      /* nav */
+      .nav{position:sticky;top:0;z-index:30;background:rgba(5,8,10,.78);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+      .nav .in{max-width:1080px;margin:0 auto;display:flex;align-items:center;gap:6px;padding:13px 22px}
+      .wm{font-family:var(--display);font-weight:700;font-size:20px;letter-spacing:.14em;cursor:pointer;color:var(--text)}
+      .wm b{color:var(--neon);text-shadow:var(--glow)}
+      .tab{font-size:11.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);padding:8px 14px;border-radius:8px;cursor:pointer;border:1px solid transparent}
+      .tab:hover{color:var(--text)} .tab.active{color:var(--neon);border-color:var(--line2);background:rgba(44,255,154,.06);text-shadow:0 0 10px rgba(44,255,154,.5)}
+      .grow{flex:1}
+      .status{font-size:10.5px;letter-spacing:.18em;color:var(--neon);display:flex;align-items:center;gap:7px}
+      .dotp{width:8px;height:8px;border-radius:50%;background:var(--neon);box-shadow:0 0 10px var(--neon);animation:pulse 1.6s ease-in-out infinite}
+      @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.8)}}
+      button{font-family:var(--mono);font-weight:700;cursor:pointer;border:0}
+      button:disabled{opacity:.45;cursor:default}
+      .btn{background:var(--neon);color:#042014;border-radius:9px;padding:12px 22px;font-size:14px;letter-spacing:.04em;box-shadow:var(--glow);transition:filter .12s,transform .06s,box-shadow .12s}
+      .btn:hover{filter:brightness(1.12);box-shadow:0 0 26px rgba(44,255,154,.6)} .btn:active{transform:translateY(1px)}
+      .btn.small{padding:8px 14px;font-size:12.5px}
+      .btn.lime{background:var(--lime);color:#182600;box-shadow:0 0 18px rgba(182,255,58,.4)}
+      .btn.danger{background:transparent;color:var(--red);border:1px solid rgba(255,92,92,.5);box-shadow:none} .btn.danger:hover{background:rgba(255,92,92,.1);box-shadow:0 0 16px rgba(255,92,92,.3)}
+      .ghost{background:transparent;border:1px solid var(--line2);color:var(--neon);border-radius:9px;padding:8px 14px;font-size:12.5px;font-weight:700} .ghost:hover{background:rgba(44,255,154,.07)}
+      input{font-family:var(--mono);background:rgba(0,0,0,.4);border:1px solid var(--line);color:var(--text);border-radius:9px;padding:11px 13px;font-size:14px}
+      input:focus{outline:none;border-color:var(--neon);box-shadow:0 0 0 3px rgba(44,255,154,.1)}
+      .wrap{position:relative;z-index:2;max-width:1080px;margin:0 auto;padding:30px 22px 90px}
+      .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;position:relative}
+      .card.glow{box-shadow:inset 0 0 40px rgba(44,255,154,.04),0 0 30px rgba(44,255,154,.05)}
+      .muted{color:var(--muted)} .mono{font-family:var(--mono);font-size:12.5px}
+      .grid{display:grid;gap:15px} .c2{grid-template-columns:1fr 1fr} .c3{grid-template-columns:repeat(3,1fr)} .c4{grid-template-columns:repeat(4,1fr)}
+      @media(max-width:820px){.c2,.c3,.c4{grid-template-columns:1fr}}
+      .kick{font-size:11px;font-weight:700;letter-spacing:.28em;color:var(--neon);text-transform:uppercase}
+      .kick::before{content:"// "}
+      h1,h2,h3{font-family:var(--display);font-weight:700;letter-spacing:-.01em;line-height:1.1}
+      .section-t{font-size:11px;text-transform:uppercase;letter-spacing:.22em;color:var(--muted);margin:30px 0 14px;font-weight:700}
+      .section-t::before{content:"> ";color:var(--neon)}
+      .kpi .n{font-family:var(--display);font-size:26px;font-weight:700;color:var(--text)} .kpi .l{color:var(--muted);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase}
+      .chip{font-size:10px;font-weight:700;padding:3px 10px;border-radius:999px;letter-spacing:.1em;text-transform:uppercase;border:1px solid}
+      .chip.raising{color:var(--amber);border-color:rgba(255,210,58,.4);background:rgba(255,210,58,.08)}
+      .chip.graduated{color:var(--neon);border-color:var(--line2);background:rgba(44,255,154,.08)}
+      .chip.live{color:var(--neon);border-color:var(--line2);background:rgba(44,255,154,.1);box-shadow:var(--glow)}
+      .bar{height:8px;border-radius:999px;background:#07110d;overflow:hidden;border:1px solid var(--line)} .bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--neon-dim),var(--neon));box-shadow:0 0 12px rgba(44,255,154,.5)}
+      .proj{cursor:pointer;transition:.15s} .proj:hover{border-color:var(--line2);transform:translateY(-2px);box-shadow:0 0 24px rgba(44,255,154,.08)}
+      .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+      .result{border-radius:10px;padding:12px 14px;margin-top:13px;font-size:13.5px;display:none;border:1px solid}
+      .result.show{display:block} .result.ok{background:rgba(44,255,154,.07);border-color:var(--line2);color:#aef7d6}
+      .result.bad{background:rgba(255,92,92,.08);border-color:rgba(255,92,92,.4);color:#ffb3b3} .result.info{background:rgba(56,224,255,.06);border-color:rgba(56,224,255,.3);color:#bdeaf7}
+      .spin{display:inline-block;width:12px;height:12px;border:2px solid rgba(44,255,154,.3);border-top-color:var(--neon);border-radius:50%;animation:s .7s linear infinite;vertical-align:-2px;margin-right:6px}@keyframes s{to{transform:rotate(360deg)}}
+      .ms{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)} .dot{width:15px;height:15px;border-radius:50%;border:1px solid var(--line2)} .dot.on{background:var(--neon);border-color:var(--neon);box-shadow:0 0 10px var(--neon)}
+      .hero{padding:48px 0 10px} .hero h1{font-size:clamp(34px,6vw,56px);max-width:15ch;margin-bottom:18px}
+      .hero h1 em{font-style:normal;color:var(--neon);text-shadow:0 0 30px rgba(44,255,154,.4)}
+      .hero p{font-size:clamp(14px,2.2vw,17px);color:var(--muted);max-width:56ch;line-height:1.75;margin-bottom:26px} .hero p b{color:var(--text)}
+      .ticker{overflow:hidden;white-space:nowrap;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:9px 0;margin-top:28px}
+      .ticker b{display:inline-block;font-size:11px;font-weight:600;letter-spacing:.28em;color:var(--muted);animation:slideL 40s linear infinite} .ticker i{font-style:normal;color:var(--neon)}
+      @keyframes slideL{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+      .feat-glow{position:absolute;inset:-1px;border-radius:14px;background:radial-gradient(60% 120% at 20% 0%,rgba(44,255,154,.12),transparent 60%);pointer-events:none}
+      /* ---- refinements ---- */
+      #app>*{animation:rise .42s cubic-bezier(.2,.8,.2,1) both}
+      @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+      .scan{position:fixed;left:0;right:0;height:140px;z-index:1;pointer-events:none;background:linear-gradient(to bottom,transparent,rgba(44,255,154,.045),transparent);animation:scan 8s linear infinite}
+      @keyframes scan{0%{top:-140px}100%{top:100%}}
+      .herorow{display:grid;grid-template-columns:1.25fr .75fr;gap:34px;align-items:center}
+      @media(max-width:820px){.herorow{grid-template-columns:1fr}.core{display:none}}
+      .core{position:relative;max-width:300px;margin-inline:auto;width:100%}
+      .core svg{width:100%;height:auto;display:block;filter:drop-shadow(0 0 22px rgba(44,255,154,.35))}
+      .ring,.sweep,.r2{transform-box:fill-box;transform-origin:center}
+      .ring{animation:spin 16s linear infinite}.ring.r2{animation:spin 26s linear infinite reverse}.sweep{animation:spin 4s linear infinite}
+      @keyframes spin{to{transform:rotate(360deg)}}
+      .pulse{animation:cpz 2.6s ease-in-out infinite}@keyframes cpz{0%,100%{opacity:.55}50%{opacity:1}}
+      .node{animation:ndz 2s ease-in-out infinite}@keyframes ndz{0%,100%{opacity:.3}50%{opacity:1}}
+      .boot{font-size:11.5px;color:var(--muted);letter-spacing:.04em;margin-bottom:18px;line-height:1.9}
+      .boot .ok{color:var(--neon)} .boot .p{color:var(--neon)}
+      .cursor{display:inline-block;width:7px;height:13px;background:var(--neon);vertical-align:-2px;margin-left:3px;box-shadow:var(--glow);animation:blink 1.05s steps(1) infinite}
+      @keyframes blink{50%{opacity:0}}
+      footer{position:relative;z-index:2;max-width:1080px;margin:0 auto;padding:24px 22px;text-align:center;font-size:11px;color:var(--muted);letter-spacing:.12em;border-top:1px solid var(--line)}
+      footer b{color:var(--neon)}
+      button:focus-visible,input:focus-visible,.tab:focus-visible{outline:2px solid var(--neon);outline-offset:2px}
+      @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
+      textarea{font-family:var(--mono);background:rgba(0,0,0,.4);border:1px solid var(--line);color:var(--text);border-radius:9px;padding:11px 13px;font-size:13.5px;resize:vertical;width:100%}
+      textarea:focus{outline:none;border-color:var(--neon);box-shadow:0 0 0 3px rgba(44,255,154,.1)}
+      .feedpanel{background:#07100d;border:1px solid var(--line);border-radius:12px;padding:12px 14px;max-height:300px;overflow:auto;font-size:12.5px;line-height:1.65}
+      .feedln{padding:4px 2px;border-bottom:1px solid rgba(44,255,154,.06)}.feedln:last-child{border:0}
+      .ft{color:var(--muted)}.fs{color:var(--neon);font-weight:700}.fm{color:var(--text)}
+      .feedhead{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+      .chartbox{border:1px solid var(--line);border-radius:10px;background:#07100d;overflow:hidden;margin-top:12px}
+      .tok-img{width:58px;height:58px;border-radius:13px;object-fit:cover;border:1px solid var(--line2);box-shadow:0 0 16px rgba(44,255,154,.15);flex:none}
+      .tok-ph{width:58px;height:58px;border-radius:13px;flex:none;display:grid;place-items:center;font-family:var(--display);font-weight:700;font-size:22px;color:var(--neon);background:rgba(44,255,154,.06);border:1px solid var(--line2)}
+      @media(max-width:720px){.status{display:none}}
+      .modal-ov{position:fixed;inset:0;z-index:100;background:rgba(2,4,5,.72);backdrop-filter:blur(5px);display:none;place-items:center;padding:20px}
+      .modal-ov.show{display:grid}
+      .modal{width:100%;max-width:360px;background:var(--panel);border:1px solid var(--line2);border-radius:16px;padding:18px;box-shadow:0 0 50px rgba(44,255,154,.12)}
+      .modal-h{display:flex;justify-content:space-between;align-items:center;font-family:var(--display);font-size:17px;margin-bottom:14px}
+      .wallet-opt{display:flex;align-items:center;gap:12px;padding:13px 14px;border:1px solid var(--line);border-radius:11px;margin-bottom:8px;cursor:pointer;color:var(--text);font-weight:600;font-size:14px;text-decoration:none}
+      .wallet-opt:hover{border-color:var(--neon);background:rgba(44,255,154,.06)}
+      .carousel{display:flex;gap:14px;overflow-x:auto;padding-bottom:10px;scroll-snap-type:x mandatory}
+      .carousel::-webkit-scrollbar{height:6px}.carousel::-webkit-scrollbar-thumb{background:var(--line2);border-radius:3px}
+      .hcard{min-width:300px;max-width:300px;scroll-snap-align:start;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:16px;flex:none}
+      .hcard .num{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--neon)}
+      .hcard h4{font-family:var(--display);font-size:16px;margin:8px 0 6px}
+      .hcard p{color:var(--muted);font-size:13px;margin:0;line-height:1.55}
+      .tagsrc{display:inline-block;margin-top:10px;font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--neon);border:1px solid var(--line2);border-radius:999px;padding:2px 9px}
+    </style>
+  </head>
+  <body>
+    <div class="scan" aria-hidden="true"></div>
+    <div class="nav"><div class="in">
+      <div class="wm" onclick="go('landing')">AG<b>O</b>RA</div>
+      <div class="tab" id="t-launchpad" onclick="go('launchpad')">Launchpad</div>
+      <div class="tab" id="t-dex" onclick="go('dex')">DEX</div>
+      <div class="tab" id="t-dao" onclick="go('dao')">DAO</div>
+      <div class="grow"></div>
+      <div class="status"><span class="dotp"></span>AGENT ONLINE · SEPOLIA</div>
+      <button class="ghost" style="margin-left:12px" onclick="go('landing');setTimeout(()=>document.getElementById('faucet')?.scrollIntoView({behavior:'smooth'}),60)">faucet</button>
+      <button class="btn small" style="margin-left:9px" id="connectBtn" onclick="connect()">Connect Wallet</button>
+    </div></div>
+
+    <div id="walletModal" class="modal-ov" onclick="if(event.target===this)closeModal()">
+      <div class="modal"><div class="modal-h"><span>Connect a wallet</span><span onclick="closeModal()" style="cursor:pointer;color:var(--muted)">✕</span></div>
+        <div id="walletList"></div>
+        <div class="muted" style="font-size:11px;margin-top:10px">Sepolia testnet · your keys stay in your wallet</div></div>
+    </div>
+
+    <div class="wrap" id="app"></div>
+    <footer>agora // built on <b>Bloxchain</b> · <b>Uniswap</b> · <b>Sepolia</b> — an autonomous treasury that can't be rugged · アゴラ</footer>
+
+    <script>
+      const $ = (s, el = document) => el.querySelector(s);
+      const fmt = (n, d = 2) => Number(n).toLocaleString("en-US", { maximumFractionDigits: d });
+      const short = (a) => (a ? a.slice(0, 6) + "…" + a.slice(-4) : "—");
+      const DAO = "agora-flagship";
+      let state = { view: "landing", id: null };
+
+      async function api(path, body) {
+        try { const r = await fetch(path, body ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) } : {}); return await r.json(); }
+        catch (e) { return { error: String(e) }; }
+      }
+      function go(view, id = null) { state = { view, id }; render(); }
+      function lock(b) { document.querySelectorAll("button").forEach((x) => (x.disabled = b)); }
+      function result(id, kind, html) { const el = $("#" + id); if (el) { el.className = "result show " + kind; el.innerHTML = html; } }
+      function tabs() { $("#t-launchpad").classList.toggle("active", state.view === "launchpad" || state.view === "project");
+        $("#t-dex").classList.toggle("active", state.view === "dex"); $("#t-dao").classList.toggle("active", state.view === "dao" || state.view === "daopage"); }
+      function render() { tabs(); window.scrollTo(0, 0); ({ landing, launchpad, project, dex, dao, daopage: () => daoPage(state.id) })[state.view]?.(); }
+
+      // --- price chart (dependency-free SVG area) ---
+      function chart(hist, h = 150) {
+        const pts = (hist || []).map((p) => p.price).filter((x) => x > 0);
+        if (pts.length < 2) return `<div class="muted" style="padding:28px;text-align:center;font-size:12px">awaiting price data…</div>`;
+        const w = 600, min = Math.min(...pts), max = Math.max(...pts), range = max - min || min || 1, n = pts.length;
+        const X = (i) => (i / (n - 1)) * w, Y = (v) => h - 8 - ((v - min) / range) * (h - 20);
+        let d = ""; pts.forEach((v, i) => (d += `${i ? "L" : "M"}${X(i).toFixed(1)} ${Y(v).toFixed(1)} `));
+        const up = pts[n - 1] >= pts[0], col = up ? "#2cff9a" : "#ff5c5c";
+        return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" style="width:100%;height:${h}px;display:block">
+          <defs><linearGradient id="cg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".28"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
+          <path d="${d}L${w} ${h} L0 ${h} Z" fill="url(#cg2)"/><path d="${d}" fill="none" stroke="${col}" stroke-width="1.7" style="filter:drop-shadow(0 0 5px ${col})"/></svg>`;
+      }
+      // --- live agent feed ---
+      function feedPanel() { return `<div class="feedhead"><span class="dotp"></span>live agent feed</div><div class="feedpanel" id="feed"><div class="muted">connecting…</div></div>`; }
+      async function pollFeed() {
+        const box = document.getElementById("feed"); if (!box) return;
+        const f = await api("/api/feed"); if (!Array.isArray(f)) return;
+        box.innerHTML = f.slice(0, 20).map((e) => {
+          const t = new Date(e.t).toLocaleTimeString("en-GB");
+          return `<div class="feedln"><span class="ft">${t}</span> <span class="fs">$${e.who}</span> <span class="fm">${e.msg}</span></div>`;
+        }).join("") || `<div class="muted">waiting for the agent…</div>`;
+      }
+      setInterval(pollFeed, 4000);
+      // --- how-it-works carousels (hackathon: Uniswap × Bloxchain) ---
+      function carousel(cards) { return `<div class="carousel">${cards.map((c) => `<div class="hcard"><div class="num">${c.n}</div><h4>${c.h}</h4><p>${c.p}</p>${c.src ? `<span class="tagsrc">${c.src}</span>` : ""}</div>`).join("")}</div>`; }
+      const HOW = {
+        launchpad: [
+          { n: "01", h: "Fair-launch curve", p: "Tokens launch on a bonding curve — price rises as people buy. No insider pre-sale, no single-tx domination." },
+          { n: "02", h: "Graduation → DEX", p: "When the ETH target is hit, the raise seeds a real Uniswap pool and open trading begins.", src: "Uniswap" },
+          { n: "03", h: "AI treasurer", p: "The treasury is handed to an AI agent governed on-chain — it can grow the project, never rug it.", src: "Bloxchain" },
+        ],
+        dex: [
+          { n: "01", h: "Uniswap AMM swaps", p: "Buys & sells route through the official Uniswap v2 Router on Sepolia — real reserves, slippage and price impact.", src: "Uniswap v2" },
+          { n: "02", h: "Liquidity at graduation", p: "The launch raise is deposited via addLiquidityETH, which creates the token's market. The LP is real and on-chain.", src: "Uniswap v2" },
+          { n: "03", h: "Non-custodial", p: "Trades are signed by your own wallet. Agora never holds your funds — it only routes the swap.", src: "self-custody" },
+        ],
+        dao: [
+          { n: "01", h: "Governed smart account", p: "The treasury is a real Bloxchain governed account — not an EOA, not a plain multisig.", src: "Bloxchain" },
+          { n: "02", h: "On-chain guardrails", p: "Allowlist + roles: the agent can only pay approved targets. A drain to an unlisted wallet reverts on-chain.", src: "Bloxchain" },
+          { n: "03", h: "Guardian veto", p: "Sensitive actions wait for review — a guardian (or token-holders) can veto before settlement.", src: "Bloxchain" },
+        ],
+      };
+      function thumb(p, s = 40) { return p.image
+        ? `<img src="${p.image}" style="width:${s}px;height:${s}px;border-radius:${s>48?13:10}px;object-fit:cover;border:1px solid var(--line2);flex:none" onerror="this.style.display='none'"/>`
+        : `<div class="tok-ph" style="width:${s}px;height:${s}px;font-size:${s>48?22:16}px">${(p.symbol || "?")[0]}</div>`; }
+      function holdersHtml(p) { const hs = p.holderList || []; if (!hs.length) return `<div class="muted">no holders yet</div>`;
+        const tot = hs.reduce((s, x) => s + x.tokens, 0) || 1;
+        return hs.map((h, i) => `<div class="row" style="justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--line)"><span class="mono">${i + 1}. ${short(h.addr)}${i === 0 ? ' <span class="chip graduated" style="font-size:8px">creator</span>' : ""}</span><span class="muted">${((h.tokens / tot) * 100).toFixed(1)}%</span></div>`).join(""); }
+      function tradesHtml(p) { const ts = p.trades || []; if (!ts.length) return `<div class="muted">no trades yet</div>`;
+        return ts.map((t) => `<div class="row" style="justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--line);font-size:12.5px"><span><b style="color:${t.side === "buy" ? "var(--neon)" : "var(--red)"}">${t.side}</b> ${short(t.trader)}</span><span class="muted">${fmt(t.eth, 2)} ETH · ${new Date(t.t).toLocaleTimeString("en-GB")}</span></div>`).join(""); }
+
+      // --- wallet (injected / MetaMask, Sepolia) ---
+      const VIEM = "https://esm.sh/viem@2";
+      const wallet = { addr: null, client: null, viem: null };
+      async function loadViem() { if (!wallet.viem) wallet.viem = await import(VIEM); return wallet.viem; }
+      function renderWallet() { const b = document.getElementById("connectBtn"); if (b) b.textContent = wallet.addr ? "● " + short(wallet.addr) : "Connect Wallet"; }
+      function connect() { if (wallet.addr) { wallet.addr = null; wallet.client = null; renderWallet(); render(); return; } openWalletModal(); }
+      // EIP-6963: discover every installed wallet (the standard RainbowKit uses), not just window.ethereum
+      const eip6963 = [];
+      window.addEventListener("eip6963:announceProvider", (e) => { const d = e.detail; if (d && d.info && !eip6963.find((x) => x.info.uuid === d.info.uuid)) eip6963.push(d); });
+      window.dispatchEvent(new Event("eip6963:requestProvider"));
+      function detectWallets() {
+        if (eip6963.length) return eip6963.map((d) => ({ name: d.info.name, iconUrl: d.info.icon, pr: d.provider }));
+        const eth = window.ethereum; const out = [];
+        if (eth) (eth.providers && eth.providers.length ? eth.providers : [eth]).forEach((pr) => {
+          const name = pr.isMetaMask ? "MetaMask" : pr.isCoinbaseWallet ? "Coinbase Wallet" : pr.isRabby ? "Rabby" : "Browser Wallet";
+          if (!out.find((o) => o.name === name)) out.push({ name, icon: pr.isMetaMask ? "🦊" : "👛", pr });
+        });
+        return out;
+      }
+      function openWalletModal() {
+        window.dispatchEvent(new Event("eip6963:requestProvider"));
+        const list = detectWallets(); window.__wallets = list;
+        document.getElementById("walletList").innerHTML = list.length
+          ? list.map((w, i) => `<div class="wallet-opt" onclick="pickWallet(${i})">${w.iconUrl ? `<img src="${w.iconUrl}" style="width:24px;height:24px;border-radius:6px" onerror="this.style.display='none'"/>` : `<span style="font-size:22px">${w.icon}</span>`}<span>${w.name}</span><span class="grow"></span><span class="muted" style="font-size:11px">detected</span></div>`).join("")
+          : `<a class="wallet-opt" href="https://metamask.io/download" target="_blank"><span style="font-size:22px">🦊</span><span>Install MetaMask</span></a>`;
+        document.getElementById("walletModal").classList.add("show");
+      }
+      function closeModal() { document.getElementById("walletModal").classList.remove("show"); }
+      async function pickWallet(i) { const w = (window.__wallets || [])[i]; if (!w || !w.pr) return; closeModal(); await doConnect(w.pr); }
+      async function doConnect(provider) {
+        const b = document.getElementById("connectBtn"); if (b) b.textContent = "connecting…";
+        try {
+          const viem = await loadViem(); const chains = await import(VIEM + "/chains");
+          const [addr] = await provider.request({ method: "eth_requestAccounts" });
+          try { await provider.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0xaa36a7" }] }); }
+          catch (e) { if (e && e.code === 4902) await provider.request({ method: "wallet_addEthereumChain", params: [{ chainId: "0xaa36a7", chainName: "Sepolia", nativeCurrency: { name: "ETH", symbol: "ETH", decimals: 18 }, rpcUrls: ["https://ethereum-sepolia-rpc.publicnode.com"], blockExplorerUrls: ["https://sepolia.etherscan.io"] }] }); }
+          wallet.addr = addr; wallet.provider = provider;
+          wallet.client = viem.createWalletClient({ account: addr, chain: chains.sepolia, transport: viem.custom(provider) });
+          renderWallet(); render();
+        } catch (e) { renderWallet(); alert("Connect failed: " + (e.message || e)); }
+      }
+      async function walletBuy() {
+        if (!wallet.addr) return connect();
+        const pool = await api("/api/pool"); if (!pool || !pool.weth) return result("dxres", "bad", "pool/weth unavailable");
+        try {
+          result("dxres", "info", `<span class="spin"></span>confirm the swap in your wallet…`);
+          const viem = await loadViem();
+          const ABI = [{ type: "function", name: "swapExactETHForTokens", stateMutability: "payable", inputs: [{ name: "amountOutMin", type: "uint256" }, { name: "path", type: "address[]" }, { name: "to", type: "address" }, { name: "deadline", type: "uint256" }], outputs: [{ type: "uint256[]" }] }];
+          const data = viem.encodeFunctionData({ abi: ABI, functionName: "swapExactETHForTokens", args: [0n, [pool.weth, pool.token], wallet.addr, BigInt(Math.floor(Date.now() / 1000) + 1200)] });
+          const hash = await wallet.client.sendTransaction({ to: pool.router, data, value: viem.parseEther("0.01") });
+          result("dxres", "ok", `✓ swap sent from your wallet · <a href="https://sepolia.etherscan.io/tx/${hash}" target="_blank">tx ↗</a>`);
+          setTimeout(loadDex, 5000);
+        } catch (e) { result("dxres", "bad", "✗ " + (e.shortMessage || e.message || e)); }
+      }
+      async function walletSell() {
+        if (!wallet.addr) return connect();
+        const pool = await api("/api/pool"); if (!pool || !pool.token || !pool.weth) return result("dxres", "bad", "pool unavailable");
+        try {
+          const viem = await loadViem(); const chains = await import(VIEM + "/chains");
+          const pub = viem.createPublicClient({ chain: chains.sepolia, transport: viem.http("https://ethereum-sepolia-rpc.publicnode.com") });
+          const amount = viem.parseUnits("2000", 18);
+          const ERC20 = [{ type: "function", name: "allowance", stateMutability: "view", inputs: [{ type: "address" }, { type: "address" }], outputs: [{ type: "uint256" }] }, { type: "function", name: "approve", stateMutability: "nonpayable", inputs: [{ type: "address" }, { type: "uint256" }], outputs: [{ type: "bool" }] }];
+          result("dxres", "info", `<span class="spin"></span>checking AGT allowance…`);
+          const allow = await pub.readContract({ address: pool.token, abi: ERC20, functionName: "allowance", args: [wallet.addr, pool.router] });
+          if (allow < amount) {
+            result("dxres", "info", `<span class="spin"></span>approve AGT in your wallet (one-time)…`);
+            const adata = viem.encodeFunctionData({ abi: ERC20, functionName: "approve", args: [pool.router, viem.maxUint256] });
+            const ah = await wallet.client.sendTransaction({ to: pool.token, data: adata });
+            await pub.waitForTransactionReceipt({ hash: ah });
+          }
+          result("dxres", "info", `<span class="spin"></span>confirm the sell in your wallet…`);
+          const ABI = [{ type: "function", name: "swapExactTokensForETH", stateMutability: "nonpayable", inputs: [{ name: "amountIn", type: "uint256" }, { name: "amountOutMin", type: "uint256" }, { name: "path", type: "address[]" }, { name: "to", type: "address" }, { name: "deadline", type: "uint256" }], outputs: [{ type: "uint256[]" }] }];
+          const data = viem.encodeFunctionData({ abi: ABI, functionName: "swapExactTokensForETH", args: [amount, 0n, [pool.token, pool.weth], wallet.addr, BigInt(Math.floor(Date.now() / 1000) + 1200)] });
+          const hash = await wallet.client.sendTransaction({ to: pool.router, data });
+          result("dxres", "ok", `✓ sell sent from your wallet · <a href="https://sepolia.etherscan.io/tx/${hash}" target="_blank">tx ↗</a>`);
+          setTimeout(loadDex, 5000);
+        } catch (e) { result("dxres", "bad", "✗ " + (e.shortMessage || e.message || e)); }
+      }
+
+      // ============ LANDING ============
+      async function landing() {
+        $("#app").innerHTML = `
+          <div class="hero herorow">
+            <div>
+              <div class="boot mono">&gt; agent.init() <span class="ok">ok</span><br />&gt; treasury.guardrails … <span class="ok">on-chain ✓</span><br />&gt; status: <span class="p">ONLINE</span><span class="cursor"></span></div>
+              <div class="kick">autonomous agent launchpad · アゴラ</div>
+              <h1 style="margin-top:14px">Launch tokens an <em>AI runs</em>, and cannot rug.</h1>
+              <p>Agora launches a token, graduates it to a real <b>Uniswap</b> market, and hands the treasury to an <b>AI agent</b> — locked inside rules the <b>blockchain enforces</b>. The agent can grow the project; it physically cannot drain it.</p>
+              <div class="row"><button class="btn" onclick="go('launchpad')">▶ Enter Launchpad</button>
+                <button class="ghost" onclick="go('dex')">Open DEX</button>
+                <button class="ghost" onclick="go('dao')">Open DAO</button></div>
+            </div>
+            <div class="core"><svg viewBox="0 0 200 200" fill="none" aria-hidden="true">
+              <defs><radialGradient id="cg" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="rgba(44,255,154,.4)"/><stop offset="100%" stop-color="rgba(44,255,154,0)"/></radialGradient></defs>
+              <circle cx="100" cy="100" r="92" stroke="rgba(44,255,154,.22)" stroke-width="1" stroke-dasharray="3 9" class="ring"/>
+              <circle cx="100" cy="100" r="70" stroke="rgba(44,255,154,.3)" stroke-width="1" stroke-dasharray="2 7" class="ring r2"/>
+              <circle cx="100" cy="100" r="48" stroke="rgba(44,255,154,.18)" stroke-width="1"/>
+              <g class="sweep"><path d="M100 100 L100 8 A92 92 0 0 1 168 38 Z" fill="url(#cg)"/></g>
+              <circle cx="100" cy="8" r="3" fill="#2cff9a" class="node"/>
+              <circle cx="192" cy="100" r="2.5" fill="#2cff9a" class="node" style="animation-delay:.5s"/>
+              <circle cx="100" cy="192" r="2.5" fill="#2cff9a" class="node" style="animation-delay:1s"/>
+              <circle cx="8" cy="100" r="2.5" fill="#2cff9a" class="node" style="animation-delay:1.5s"/>
+              <circle cx="100" cy="100" r="34" fill="url(#cg)" stroke="#2cff9a" stroke-width="1.5" class="pulse"/>
+              <text x="100" y="98" text-anchor="middle" fill="#2cff9a" style="font:700 12px 'JetBrains Mono',monospace;letter-spacing:2px">AGENT</text>
+              <text x="100" y="113" text-anchor="middle" fill="rgba(44,255,154,.6)" style="font:500 7px 'JetBrains Mono',monospace;letter-spacing:3px">ONLINE</text>
+            </svg></div>
+          </div>
+          <div class="grid c3" style="margin-top:16px">
+            <div class="card glow"><div class="kick" style="letter-spacing:.14em">01 · launchpad</div><h3 style="font-size:19px;margin:10px 0 6px">Fair launch</h3><div class="muted">Tokens launch from a curve — no insider pre-sale, no single-tx domination.</div></div>
+            <div class="card glow"><div class="kick" style="letter-spacing:.14em">02 · dex</div><h3 style="font-size:19px;margin:10px 0 6px">Real market</h3><div class="muted">At graduation the raise seeds a live <b style="color:var(--text)">Uniswap</b> pool. It trades on-chain, forever.</div></div>
+            <div class="card glow"><div class="kick" style="letter-spacing:.14em">03 · dao</div><h3 style="font-size:19px;margin:10px 0 6px">Agent-governed</h3><div class="muted">An <b style="color:var(--text)">AI treasurer</b> runs the treasury under on-chain guardrails. Rug-proof by construction.</div></div>
+          </div>
+          <div class="section-t">init_wallet() — free test funds</div>
+          <div class="card" id="faucet"><div class="row">
+            <span class="muted">Paste any wallet to receive test tokens + gas (real on-chain):</span>
+            <input id="fa" value="${wallet.addr || '0x1111111111111111111111111111111111111111'}" style="flex:1;min-width:200px" />
+            <button class="ghost" onclick="claim()">claim</button><span class="muted mono" id="finfo"></span></div>
+            <div class="result" id="fres"></div></div>
+          <div class="grid c2" style="margin-top:0"><div>
+            <div class="section-t">featured — live on sepolia</div>
+            <div id="featured" class="muted">loading…</div></div>
+            <div><div class="section-t">agent.stream()</div>${feedPanel()}</div></div>
+          <div class="ticker"><b>&nbsp;AGORA · AUTONOMOUS TREASURY · <i>RUG-PROOF</i> · ON-CHAIN ENFORCED · AI AGENT · REAL UNISWAP MARKET · GUARDIAN VETO · アゴラ · AGORA · AUTONOMOUS TREASURY · <i>RUG-PROOF</i> · ON-CHAIN ENFORCED · AI AGENT · REAL UNISWAP MARKET · GUARDIAN VETO · アゴラ ·&nbsp;</b></div>`;
+        api("/api/faucet").then((f) => { if (f && f.available) $("#finfo").textContent = `→ ${f.drip.agt} AGT + ${f.drip.eth} ETH`; });
+        const [p, pool] = await Promise.all([api("/api/projects/" + DAO), api("/api/pool")]);
+        $("#featured").innerHTML = `<div class="card proj glow" onclick="go('dao')" style="overflow:hidden"><div class="feat-glow"></div>
+          <div class="row" style="justify-content:space-between"><div><span style="font-family:var(--display);font-size:18px">Agora</span> <span class="muted mono">$AGT</span> <span class="chip live">● live on-chain</span></div><span class="muted">open DAO →</span></div>
+          <div class="grid c4" style="margin-top:14px">
+            <div class="kpi"><div class="n">${fmt((p && p.treasury) || 0)}</div><div class="l">treasury eth</div></div>
+            <div class="kpi"><div class="n">${(pool && pool.priceEthPerAgt) || "—"}</div><div class="l">agt price</div></div>
+            <div class="kpi"><div class="n">${fmt((pool && pool.ethReserve) || 0, 3)}</div><div class="l">liquidity eth</div></div>
+            <div class="kpi"><div class="n">${(((p && p.feeBps) || 0) / 100).toFixed(2)}%</div><div class="l">swap fee</div></div></div></div>`;
+        pollFeed();
+      }
+      async function claim() { const a = ($("#fa").value || "").trim(); if (!a) return;
+        lock(true); result("fres", "info", `<span class="spin"></span>transmitting test funds on-chain…`);
+        const r = await api("/api/faucet/claim", { address: a }); lock(false);
+        result("fres", r.ok ? "ok" : "bad", r.ok ? `✓ sent ${r.agt} AGT + ${r.eth} ETH · <a href="${r.tokenUrl}" target="_blank">tx ↗</a>` : "✗ " + (r.error || "failed")); }
+
+      // ============ LAUNCHPAD ============
+      async function launchpad() {
+        const list = await api("/api/projects"); const ps = Array.isArray(list) ? list : [];
+        $("#app").innerHTML = `
+          <div class="kick">product 01</div><h1 style="font-size:32px;margin:8px 0 4px">Launchpad</h1>
+          <p class="muted" style="margin:0 0 20px">Launch a token on a fair curve. Buyers push it toward <b style="color:var(--text)">graduation</b> → it opens a real market.</p>
+          <div class="card glow">
+            <div class="kick" style="letter-spacing:.14em;margin-bottom:12px">deploy a token</div>
+            <div class="grid c2"><input id="cn" placeholder="token name" style="width:100%" /><input id="cs" placeholder="TICKER" style="width:100%" /></div>
+            <input id="cimg" placeholder="image URL (optional)" style="width:100%;margin-top:10px" />
+            <textarea id="cdesc" rows="2" placeholder="describe your token…" style="margin-top:10px"></textarea>
+            <div class="row" style="margin-top:12px">
+              <span class="muted" style="font-size:12px">graduation</span><input id="ct" type="number" value="20" style="width:78px" /><span class="muted" style="font-size:12px">ETH</span>
+              <span class="muted" style="font-size:12px;margin-left:8px">pre-buy</span><input id="cpre" type="number" value="0" step="0.5" style="width:78px" /><span class="muted" style="font-size:12px">ETH</span>
+              <div class="grow"></div><button class="btn" onclick="create()">＋ deploy</button></div>
+            <div class="result" id="cres"></div>
+          </div>
+          <div class="section-t">tokens</div>
+          <div class="grid c2">${ps.map(card).join("") || `<div class="muted">No tokens yet — deploy one above.</div>`}</div>
+          <div class="section-t">how it works</div>${carousel(HOW.launchpad)}`;
+      }
+      function card(p) { const pct = Math.min(100, (p.raised / p.target) * 100);
+        return `<div class="card proj" onclick="go('project','${p.id}')">
+          <div class="row" style="justify-content:space-between"><div class="row" style="gap:10px">${thumb(p, 42)}<div><span style="font-family:var(--display);font-size:17px">${p.name}</span> <span class="muted mono">$${p.symbol}</span>${p.tokenAddress ? ' <span title="deployed on-chain" style="color:var(--neon)">⛓</span>' : ""}</div></div>
+            <span class="chip ${p.state}">${p.state === "graduated" ? "graduated" : "raising"}</span></div>
+          ${p.state === "raising"
+            ? `<div class="bar" style="margin-top:12px"><i style="width:${pct}%"></i></div><div class="row muted" style="justify-content:space-between;font-size:12px;margin-top:6px"><span>${fmt(p.raised)} / ${fmt(p.target)} ETH</span><span>${fmt(pct,0)}%</span></div>`
+            : `<div class="muted" style="margin-top:12px;font-size:13px">◈ ${fmt(p.treasury)} · ~ ${fmt(p.liquidity)} · ⚙ ${(p.feeBps/100).toFixed(2)}%${p.onchainTreasury ? ` · <span style="color:var(--neon)">● live</span>` : ""}</div>`}
+        </div>`;
+      }
+      async function create() { const name = ($("#cn").value || "").trim(); if (!name) { result("cres","bad","Give it a name."); return; }
+        lock(true); result("cres","info",`<span class="spin"></span>deploying ${($("#cs").value||name).toUpperCase()} on-chain (~15s)…`);
+        const p = await api("/api/projects", { name, symbol: ($("#cs").value || "").trim(), image: ($("#cimg").value||"").trim(), description: ($("#cdesc").value||"").trim(), target: Number($("#ct").value) || 20, prebuy: Number($("#cpre").value) || 0, creatorAddr: wallet.addr || undefined }); lock(false);
+        if (p && p.id) go("project", p.id); else result("cres","bad","✗ "+(p.error||"")); }
+      async function project() {
+        const p = await api("/api/projects/" + state.id); if (!p || p.error) return go("launchpad");
+        const pct = Math.min(100, (p.raised / p.target) * 100), grad = p.state === "graduated";
+        $("#app").innerHTML = `
+          <div class="row" style="justify-content:space-between;margin-bottom:14px">
+            <div class="row" style="gap:13px">${thumb(p, 58)}<div><div><span style="font-family:var(--display);font-size:24px">${p.name}</span> <span class="muted mono">$${p.symbol}</span></div><span class="chip ${p.state}">${grad ? "graduated" : "raising"}</span>${p.tokenAddress ? ` <a href="https://sepolia.etherscan.io/address/${p.tokenAddress}" target="_blank" class="chip live" style="text-decoration:none">⛓ contract ↗</a>` : ""}</div></div>
+            <button class="ghost" onclick="go('launchpad')">← launchpad</button></div>
+          <div class="grid" style="grid-template-columns:1.45fr 1fr;gap:16px">
+            <div class="card glow">
+              ${p.description ? `<p class="muted" style="font-size:13.5px;margin-bottom:10px">${p.description}</p>` : ""}
+              <div class="row" style="justify-content:space-between"><span class="muted" style="font-size:11px;letter-spacing:.14em;text-transform:uppercase">price</span><span class="mono" style="color:var(--neon)">${grad ? "live market" : (p.priceEth * 1e6).toFixed(2) + "µ ETH"}</span></div>
+              <div class="chartbox">${chart(p.priceHistory, 180)}</div>
+              <div class="grid c4" style="margin-top:14px">
+                <div class="kpi"><div class="n">${fmt(p.holders, 0)}</div><div class="l">holders</div></div>
+                <div class="kpi"><div class="n">${fmt(p.volume)}</div><div class="l">volume eth</div></div>
+                <div class="kpi"><div class="n">${grad ? fmt(p.treasury) : fmt(p.raised)}</div><div class="l">${grad ? "treasury eth" : "raised eth"}</div></div>
+                <div class="kpi"><div class="n">${grad ? (p.feeBps / 100).toFixed(2) + "%" : fmt(pct, 0) + "%"}</div><div class="l">${grad ? "fee" : "to grad"}</div></div>
+              </div>
+            </div>
+            <div class="card">
+              ${grad
+                ? `<div style="font-family:var(--display);font-size:17px;margin-bottom:8px">🎓 Graduated</div><div class="muted" style="font-size:13px">${p.onchainPair ? "A real Uniswap pool was seeded on graduation — $" + p.symbol + " is a live on-chain market." : p.onchainTreasury ? "Live on the DEX & DAO." : "DEX & DAO are simulated in this sandbox."}</div>
+                   ${p.onchainPair ? `<div class="muted" style="font-size:12px;margin-top:8px"><a href="https://sepolia.etherscan.io/address/${p.onchainPair}" target="_blank">⛓ Uniswap pool ↗</a></div>` : ""}
+                   <div class="row" style="margin-top:16px"><button class="btn lime small" onclick="go('dex')">trade →</button><button class="ghost" onclick="go('dao')">dao →</button></div>`
+                : `<div style="font-family:var(--display);font-size:17px;margin-bottom:12px">Buy on the curve</div>
+                   <div class="bar"><i style="width:${pct}%"></i></div>
+                   <div class="row" style="justify-content:space-between;margin-top:6px;font-size:12px"><span class="muted">${fmt(p.raised)} / ${fmt(p.target)} ETH</span><b>${fmt(pct, 0)}%</b></div>
+                   <div class="row" style="margin-top:16px"><input id="ba" type="number" value="2" style="width:80px" /><span class="muted">ETH</span><button class="btn" style="flex:1" onclick="buyCurve()">buy</button></div>
+                   <button class="btn lime small" style="width:100%;margin-top:10px" onclick="grad()">graduate ▸</button>`}
+            </div>
+          </div>
+          <div class="grid c2" style="margin-top:16px">
+            <div class="card"><div class="section-t" style="margin-top:0">top holders</div>${holdersHtml(p)}</div>
+            <div class="card"><div class="section-t" style="margin-top:0">recent trades</div>${tradesHtml(p)}</div>
+          </div>`;
+      }
+      async function buyCurve() { lock(true); await api(`/api/projects/${state.id}/buy`, { eth: Number($("#ba").value) || 2 }); lock(false); project(); }
+      async function grad() { lock(true); await api(`/api/projects/${state.id}/graduate`); lock(false); project(); }
+
+      // ============ DEX ============
+      async function dex() {
+        $("#app").innerHTML = `
+          <div class="kick">product 02</div><h1 style="font-size:32px;margin:8px 0 4px">DEX</h1>
+          <p class="muted" style="margin:0 0 20px">Real swaps on <b style="color:var(--text)">Uniswap v2</b> (Sepolia). $AGT is the live market — your trades move the real price.</p>
+          <div class="grid c2">
+            <div class="card glow"><div class="row" style="justify-content:space-between"><span style="font-family:var(--display);font-size:18px">$AGT / ETH</span><span class="chip live">● live</span></div>
+              <div style="font-family:var(--display);font-size:30px;margin:12px 0 4px" id="dxPrice">…</div><div class="muted mono" id="dxPool">loading…</div>
+              <div class="chartbox" id="dxChart"></div>
+              <div class="row" style="margin-top:16px"><button class="btn small" onclick="walletBuy()">buy 0.01 ETH ${wallet.addr ? "· my wallet" : "· connect"}</button><button class="btn danger small" onclick="walletSell()">sell 2000 AGT ${wallet.addr ? "· my wallet" : "· connect"}</button></div>
+              <div class="muted" style="font-size:11px;margin-top:8px">both run from your connected wallet · sell auto-approves AGT the first time</div>
+              <div class="result" id="dxres"></div></div>
+            <div class="card"><span style="font-family:var(--display);font-size:17px">how it works</span>
+              <div class="muted" style="margin-top:8px;font-size:13.5px">When a token graduates on the Launchpad, its raise seeds a real Uniswap pool. From then on it's a normal on-chain market: price = reserves ratio, every trade has slippage, anyone can swap. Grab test ETH from the faucet and trade from your own wallet.</div>
+              <div class="mono" style="margin-top:14px;font-size:11px"><a id="dxPair" target="_blank">pool on Etherscan ↗</a></div></div>
+          </div>
+          <div class="section-t">how it works</div>${carousel(HOW.dex)}`;
+        loadDex();
+      }
+      async function loadDex() { const p = await api("/api/pool"); if (!p || !p.exists) { if ($("#dxPool")) $("#dxPool").textContent = "pool not seeded"; return; }
+        if ($("#dxPrice")) $("#dxPrice").textContent = p.priceEthPerAgt + " ETH";
+        if ($("#dxPool")) $("#dxPool").textContent = `pool · ${fmt(p.agtReserve,0)} AGT · ${fmt(p.ethReserve,4)} ETH`;
+        if ($("#dxPair")) $("#dxPair").href = p.pairUrl;
+        const fp = await api("/api/projects/agora-flagship"); if ($("#dxChart") && fp && fp.priceHistory) $("#dxChart").innerHTML = chart(fp.priceHistory, 130); }
+      async function dxBuy() { lock(true); result("dxres","info",`<span class="spin"></span>executing swap on Uniswap…`); const r = await api("/api/pool/buy",{eth:"0.01"}); lock(false);
+        result("dxres", r.ok?"ok":"bad", r.ok?`✓ bought AGT · <a href="${r.url}" target="_blank">tx ↗</a>`:"✗ "+(r.error||"")); loadDex(); }
+      async function dxSell() { lock(true); result("dxres","info",`<span class="spin"></span>executing swap on Uniswap…`); const r = await api("/api/pool/sell",{agt:"2000"}); lock(false);
+        result("dxres", r.ok?"ok":"bad", r.ok?`✓ sold AGT · <a href="${r.url}" target="_blank">tx ↗</a>`:"✗ "+(r.error||"")); loadDex(); }
+
+      // ============ DAO ============
+      async function dao() {
+        const list = await api("/api/projects"); const ps = (Array.isArray(list) ? list : []).filter((p) => p.state === "graduated");
+        $("#app").innerHTML = `
+          <div class="kick">product 03</div><h1 style="font-size:32px;margin:8px 0 4px">DAOs</h1>
+          <p class="muted" style="margin:0 0 20px">Every graduated token becomes a <b style="color:var(--text)">DAO</b> — a treasury run by AI agents under on-chain rules, governed by its holders. Open one to see its governance.</p>
+          <div class="grid c2">${ps.map(daoCard).join("") || `<div class="muted">No DAOs yet — graduate a token on the Launchpad.</div>`}</div>
+          <div class="section-t">how it works</div>${carousel(HOW.dao)}`;
+      }
+      function daoCard(p) { const act = (p.proposals || []).filter((x) => x.state === "active").length;
+        return `<div class="card proj" onclick="go('daopage','${p.id}')">
+          <div class="row" style="justify-content:space-between"><div class="row" style="gap:10px">${thumb(p, 42)}<div><span style="font-family:var(--display);font-size:17px">${p.name}</span> <span class="muted mono">$${p.symbol}</span></div></div>${p.onchainTreasury ? '<span class="chip live">⛓ on-chain</span>' : '<span class="chip graduated">sandbox</span>'}</div>
+          <div class="row muted" style="gap:16px;margin-top:12px;font-size:13px">◈ ${fmt(p.treasury)} ETH · 🗳 ${act} active · 🤖 AI-run</div></div>`;
+      }
+      async function daoPage(id) {
+        const p = await api("/api/projects/" + id); if (!p || p.error) return go("dao");
+        const isOwner = wallet.addr && p.creatorAddr && wallet.addr.toLowerCase() === p.creatorAddr.toLowerCase();
+        const isFlag = !!p.onchainTreasury;
+        $("#app").innerHTML = `
+          <div class="row" style="justify-content:space-between"><div class="row" style="gap:12px">${thumb(p, 52)}<div><div><span style="font-family:var(--display);font-size:24px">${p.name} DAO</span> <span class="muted mono">$${p.symbol}</span></div>
+            <span class="chip ${isOwner ? "live" : "graduated"}">${isOwner ? "★ you own this DAO" : wallet.addr ? "member" : "visitor"}</span>${isFlag ? ' <span class="chip live">⛓ on-chain</span>' : ""}</div></div>
+            <button class="ghost" onclick="go('dao')">← all DAOs</button></div>
+          <div class="grid c4" style="margin-top:14px">
+            <div class="card kpi"><div class="n">${fmt(p.treasury)}</div><div class="l">◈ treasury eth</div></div>
+            <div class="card kpi"><div class="n">${fmt(p.liquidity)}</div><div class="l">~ liquidity</div></div>
+            <div class="card kpi"><div class="n">${(p.feeBps / 100).toFixed(2)}%</div><div class="l">⚙ fee</div></div>
+            <div class="card kpi"><div class="n">${(p.proposals || []).filter((x) => x.state === "active").length}</div><div class="l">🗳 active props</div></div></div>
+          <div class="section-t">the agents running this treasury</div>
+          <div class="grid c3">
+            <div class="card"><div style="font-size:22px">🔎</div><div style="font-family:var(--display);margin:6px 0 4px">Analyst <span class="chip graduated" style="font-size:8px">read-only</span></div><p class="muted" style="font-size:12.5px;margin:0">Watches the market & treasury 24/7 and scores every action against the rules. Holds no keys — it can only advise.</p></div>
+            <div class="card"><div style="font-size:22px">🤖</div><div style="font-family:var(--display);margin:6px 0 4px">Treasurer <span class="chip graduated" style="font-size:8px">executor</span></div><p class="muted" style="font-size:12.5px;margin:0">Runs the day-to-day — fees, income routing, liquidity. Can only touch <b>allow-listed</b> targets.</p></div>
+            <div class="card"><div style="font-size:22px">🛡️</div><div style="font-family:var(--display);margin:6px 0 4px">Guardian <span class="chip graduated" style="font-size:8px">veto</span></div><p class="muted" style="font-size:12.5px;margin:0">Reviews sensitive moves and can veto them before they settle — the human check on the agents.</p></div></div>
+          <div class="card glow" style="margin-top:14px"><div class="row" style="justify-content:space-between"><div><span style="font-family:var(--display);font-size:17px">🤖 Agent activity</span> <span class="muted">— the treasurer acts live</span></div><button class="btn lime small" onclick="agentOn('${p.id}')">▶ run agent</button></div><div class="result" id="ares"></div></div>
+          <div class="section-t">agent.stream() — live</div>${feedPanel()}
+          <div class="section-t">governance · proposals</div>
+          ${isOwner
+            ? `<div class="card" style="margin-bottom:12px"><div class="row"><input id="propT" placeholder="new proposal title…" style="flex:1;min-width:160px" /><button class="btn small" onclick="newProp('${p.id}')">+ propose</button></div><div class="muted" style="font-size:11px;margin-top:8px">As the DAO owner you open proposals; holders vote; the agent executes what passes.</div></div>`
+            : `<div class="muted" style="font-size:12.5px;margin-bottom:12px">Hold $${p.symbol} to vote on how the AI runs the treasury.${wallet.addr ? "" : ' · <a onclick="connect()" style="cursor:pointer">connect wallet</a>'}</div>`}
+          <div class="grid">${(p.proposals || []).map((pr) => propCard(p.id, pr, isOwner)).join("") || `<div class="muted">no proposals yet</div>`}</div>
+          ${isFlag ? `<div class="section-t">⛓ on-chain enforcement — LIVE (real transactions)</div>${onchainBlock()}` : ""}
+          <div class="section-t">how it works</div>${carousel(HOW.dao)}`;
+        pollFeed(); if (isFlag) loadOc();
+      }
+      function propCard(id, pr, isOwner) { const total = pr.for + pr.against || 1, pct = (pr.for / total) * 100;
+        return `<div class="card"><div class="row" style="justify-content:space-between"><div><b>${pr.title}</b> <span class="muted" style="font-size:11px">· by ${pr.by}</span></div><span class="chip ${pr.state === "executed" ? "graduated" : "raising"}">${pr.state}</span></div>
+          <p class="muted" style="font-size:13px;margin:6px 0">${pr.desc}</p>
+          <div class="bar"><i style="width:${pct}%"></i></div>
+          <div class="row" style="justify-content:space-between;margin-top:6px;font-size:12px"><span class="muted">👍 ${pr.for} · 👎 ${pr.against}</span>
+            <span class="row" style="gap:8px">${pr.state === "active" ? `<button class="ghost" onclick="voteProp('${id}',${pr.id},true)">vote for</button><button class="ghost" onclick="voteProp('${id}',${pr.id},false)">against</button>${isOwner ? `<button class="btn small" onclick="execProp('${id}',${pr.id})">execute</button>` : ""}` : `<span class="muted">closed</span>`}</span></div></div>`;
+      }
+      function onchainBlock() { return `<div class="card"><div class="muted">These buttons send real transactions — the rules are enforced by the blockchain, not this app.</div>
+          <div class="grid c3" style="margin-top:12px"><div class="kpi"><div class="n" id="ocBal">…</div><div class="l">on-chain balance (AGT)</div></div>
+            <div class="kpi" style="grid-column:span 2"><div class="l" style="margin-bottom:6px">try it (owner / guardian)</div><div class="row"><button class="btn small" onclick="pay()">✓ pay approved vendor</button><button class="btn danger small" onclick="drain()">⚠ attempt a drain</button></div></div></div>
+          <div class="result" id="ocres"></div>
+          <div style="margin-top:14px" class="muted">pending payments <span id="ocPend"></span></div><div id="ocList" class="muted" style="margin-top:6px">loading…</div>
+          <div class="mono" style="margin-top:10px;font-size:11px"><a id="ocLink" target="_blank">treasury on Etherscan ↗</a></div></div>`;
+      }
+      async function agentOn(id) { lock(true); result("ares","info",`<span class="spin"></span>agent analyzing treasury state…`); const r = await api(`/api/projects/${id}/agent-tick`); lock(false);
+        result("ares", (r&&r.actions)?"ok":"bad", (r&&r.actions)?`<b>agent executed:</b><br>› ${r.actions.join("<br>› ")}`:"✗ "+((r&&r.error)||"")); daoPage(id); }
+      async function newProp(id) { const t = ($("#propT").value||"").trim(); if(!t) return; lock(true); await api(`/api/projects/${id}/propose`, { title: t, desc: "Opened by the DAO owner for holders to vote on.", by: "owner" }); lock(false); daoPage(id); }
+      async function voteProp(id, pid, support) { lock(true); await api(`/api/projects/${id}/vote`, { pid, support }); lock(false); daoPage(id); }
+      async function execProp(id, pid) { lock(true); await api(`/api/projects/${id}/execute`, { pid }); lock(false); daoPage(id); }
+      async function loadOc() { const s = await api("/api/onchain/state"); if (!s || !s.available) { if ($("#ocList")) $("#ocList").textContent = "on-chain not configured"; return; }
+        if ($("#ocBal")) $("#ocBal").textContent = fmt(s.balance,0); if ($("#ocLink")) $("#ocLink").href = s.accountUrl;
+        const pend = s.pending || []; if ($("#ocPend")) $("#ocPend").textContent = pend.length?`(${pend.length})`:"";
+        if ($("#ocList")) $("#ocList").innerHTML = pend.length ? pend.map(x=>`<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><span>#${x.id} → ${short(x.target)}</span><button class="btn danger small" onclick="veto('${x.id}')">veto</button></div>`).join("") : `<span class="muted">none — click “pay approved vendor”.</span>`; }
+      async function pay() { lock(true); result("ocres","info",`<span class="spin"></span>submitting on-chain…`); const r = await api("/api/onchain/propose",{amount:"100"}); lock(false);
+        result("ocres", r.ok?"ok":"bad", r.ok?`✓ <b>ALLOWED</b> — rules permitted it → pending #${r.txId} (guardian can still veto)`:"blocked/err: "+(r.error||"")); loadOc(); }
+      async function drain() { lock(true); result("ocres","info",`<span class="spin"></span>submitting theft attempt on-chain…`); const r = await api("/api/onchain/attempt-drain"); lock(false);
+        result("ocres", "bad", r.reverted?`⛔ <b>BLOCKED ON-CHAIN</b> — the treasury refused the drain. · <a href="${r.url}" target="_blank">proof ↗</a>`:"err: "+(r.error||"")); loadOc(); }
+      async function veto(id) { lock(true); result("ocres","info",`<span class="spin"></span>guardian vetoing #${id}…`); const r = await api("/api/onchain/cancel",{txId:id}); lock(false);
+        result("ocres", r.ok?"ok":"bad", r.ok?`⏸ <b>VETOED</b> #${id} · <a href="${r.url}" target="_blank">tx ↗</a>`:"✗ "+(r.error||"")); loadOc(); }
+
+      window.go=go; window.claim=claim; window.create=create; window.buyCurve=buyCurve; window.grad=grad;
+      window.dxBuy=dxBuy; window.dxSell=dxSell; window.pay=pay; window.drain=drain; window.veto=veto;
+      window.agentOn=agentOn; window.newProp=newProp; window.voteProp=voteProp; window.execProp=execProp;
+      window.connect=connect; window.walletBuy=walletBuy; window.walletSell=walletSell;
+      window.pickWallet=pickWallet; window.closeModal=closeModal;
+      renderWallet(); render();
+    </script>
+  </body>
+</html>

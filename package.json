@@ -1,0 +1,41 @@
+{
+  "name": "agentic-market",
+  "version": "0.1.0",
+  "description": "Agora — agentic governance runtime for tokenized treasuries, on Bloxchain Protocol (+ optional Uniswap v4 futarchy).",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "gen:wallets": "tsx src/scripts/00_gen_wallets.ts",
+    "fund:agents": "tsx src/scripts/00b_fund_agents.ts",
+    "compile:token": "tsx src/scripts/compile_token.ts",
+    "compile:gov": "tsx src/scripts/compile_governor.ts",
+    "compile:usdc": "tsx src/scripts/compile_usdc.ts",
+    "deploy:usdc": "tsx src/scripts/deploy_usdc.ts",
+    "compile:hook": "tsx src/scripts/compile_hook.ts",
+    "deploy:hook": "tsx src/scripts/deploy_hook.ts",
+    "init:v4pool": "tsx src/scripts/init_v4_pool.ts",
+    "deploy:token": "tsx src/scripts/01_deploy_token.ts",
+    "create:account": "tsx src/scripts/02_create_account.ts",
+    "configure:mandate": "tsx src/scripts/03_configure_mandate.ts",
+    "demo": "tsx src/run_demo.ts",
+    "ui": "tsx src/server.ts",
+    "demo:allowed": "tsx src/scripts/04_demo_allowed.ts",
+    "demo:rejected": "tsx src/scripts/05_demo_rejected.ts",
+    "demo:review": "tsx src/scripts/06_demo_review.ts"
+  },
+  "dependencies": {
+    "@bloxchain/contracts": "^2.0.0",
+    "@bloxchain/sdk": "^2.0.2",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "viem": "^2.58.10"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.11",
+    "solc": "^0.8.39",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}
