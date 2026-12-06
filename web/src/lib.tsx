@@ -1,4 +1,4 @@
-import { maxUint256, parseUnits, type Abi } from "viem";
+import { maxUint256, parseUnits, formatUnits, type Abi } from "viem";
 import { writeContract, waitForTransactionReceipt, readContract, deployContract } from "wagmi/actions";
 import { config } from "./wagmi";
 
@@ -24,7 +24,22 @@ export const ERC20_ABI = [
   { type: "function", name: "allowance", stateMutability: "view", inputs: [{ type: "address" }, { type: "address" }], outputs: [{ type: "uint256" }] },
   { type: "function", name: "approve", stateMutability: "nonpayable", inputs: [{ type: "address" }, { type: "uint256" }], outputs: [{ type: "bool" }] },
   { type: "function", name: "transfer", stateMutability: "nonpayable", inputs: [{ type: "address" }, { type: "uint256" }], outputs: [{ type: "bool" }] },
+  { type: "function", name: "decimals", stateMutability: "view", inputs: [], outputs: [{ type: "uint8" }] },
+  { type: "function", name: "balanceOf", stateMutability: "view", inputs: [{ type: "address" }], outputs: [{ type: "uint256" }] },
 ] as const satisfies Abi;
+
+/** Deposit `amount` (human units) of an existing ERC-20 into a DAO's governed treasury, signed by the
+ *  connected wallet. This is the real "bring your token" step — the holder funds the treasury themselves.
+ *  Reverts (surfaced to the UI) if the wallet's balance is short. */
+export async function walletDepositToken(token: `0x${string}`, treasury: `0x${string}`, amount: number, owner: `0x${string}`): Promise<`0x${string}`> {
+  const decimals = (await readContract(config, { address: token, abi: ERC20_ABI, functionName: "decimals" })) as number;
+  const amt = parseUnits(String(Math.floor(amount)), decimals || 18);
+  const bal = (await readContract(config, { address: token, abi: ERC20_ABI, functionName: "balanceOf", args: [owner] })) as bigint;
+  if (bal < amt) throw new Error(`your wallet holds ${Number(formatUnits(bal, decimals || 18)).toLocaleString()} tokens — not enough to deposit ${amount.toLocaleString()}`);
+  const hash = await writeContract(config, { address: token, abi: ERC20_ABI, functionName: "transfer", args: [treasury, amt] });
+  await waitForTransactionReceipt(config, { hash });
+  return hash;
+}
 
 /** Deploy the project's ERC-20 from the CONNECTED wallet (creator owns the supply), then send the
  *  graduation reserve to the platform so it can seed the pool later. Returns the token address. */

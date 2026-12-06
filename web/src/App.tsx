@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { ConnectButton } from "@rainbow-me/rainbowkit";
 import { useAccount } from "wagmi";
-import { api, fmt, short, Chart, Carousel, HOW, walletBuyAgt, walletSellAgt, walletCastVote, walletCreateToken } from "./lib";
+import { api, fmt, short, Chart, Carousel, HOW, walletBuyAgt, walletSellAgt, walletCastVote, walletCreateToken, walletDepositToken } from "./lib";
 
 const DAO = "agora-flagship";
 type View = "landing" | "launchpad" | "project" | "dex" | "dao" | "daopage" | "plug" | "plugdao" | "docs";
@@ -155,7 +155,7 @@ function Help({ children }: { children: ReactNode }) {
 }
 
 const EVENT_URL = "https://ethglobal.com/events/agenticmarkets";
-const BLOX_URL = "https://bloxchain.io";
+const BLOX_URL = "https://bloxchain.app";
 const UNI_URL = "https://uniswap.org";
 
 /** Loads /logos/<name>.(svg|png|webp); if none resolve, shows a styled text wordmark so nothing looks broken. */
@@ -310,7 +310,7 @@ function Footer({ go }: { go: Nav }) {
           </div>
           <div style={{ display: "flex", gap: 56, flexWrap: "wrap" }}>
             <div style={col}><span style={head}>Product</span><span style={lk} onClick={() => go("plug")}>Plug a token</span><span style={lk} onClick={() => go("daopage", "agora-flagship")}>Live demo</span><span style={lk} onClick={() => go("docs")}>Docs</span></div>
-            <div style={col}><span style={head}>Built on</span><a style={lk} href="https://bloxchain.io" target="_blank">Bloxchain</a><a style={lk} href="https://docs.uniswap.org" target="_blank">Uniswap v2 + v4</a><a style={lk} href="https://sepolia.etherscan.io" target="_blank">Sepolia</a></div>
+            <div style={col}><span style={head}>Built on</span><a style={lk} href="https://bloxchain.app" target="_blank">Bloxchain</a><a style={lk} href="https://docs.uniswap.org" target="_blank">Uniswap v2 + v4</a><a style={lk} href="https://sepolia.etherscan.io" target="_blank">Sepolia</a></div>
             <div style={col}><span style={head}>Project</span><a style={lk} href="https://github.com" target="_blank">GitHub</a><span style={lk} onClick={() => go("docs")}>How it works</span><span style={lk} onClick={() => go("plug")}>Plug a token</span></div>
           </div>
         </div>
@@ -402,7 +402,7 @@ function Landing({ go }: { go: Nav }) {
           <p style={{ fontSize: "clamp(16px,1.6vw,20px)", lineHeight: 1.5, maxWidth: 540, margin: 0, fontWeight: 600 }}>Plug any ERC-20 into a <b>Bloxchain governed treasury</b>, deploy a token-weighted <b>Governor</b>, and hand day-to-day management to on-chain <b>agents</b>. They buy back, add liquidity, tune fees and pay the team — bounded by the mandate, so they can grow it but <b>physically can't rug it</b>.</p>
           <div style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
             <button className="btn" onClick={() => go("plug")}>⚡ Plug a token →</button>
-            <button className="ghost" onClick={() => go("plug")}>See a live DAO</button>
+            <button className="ghost" onClick={() => go("daopage", DAO)}>See a live DAO</button>
           </div>
           <div style={{ marginTop: 6 }}><SponsorStrip /></div>
         </div>
@@ -664,13 +664,29 @@ function PlugHome({ go }: { go: Nav }) {
   const create = async () => {
     if (!f.name.trim()) { setRes({ kind: "bad", msg: "give your DAO a name" }); return; }
     if (existing && !/^0x[0-9a-fA-F]{40}$/.test(f.existingAddr.trim())) { setRes({ kind: "bad", msg: "paste a valid ERC-20 contract address (0x…)" }); return; }
+    const depToken = Number(f.depositToken) || 0;
+    // "Bring your token": for an existing token YOU fund the treasury's token side from your own wallet.
+    const walletDeposit = existing && f.treasury && depToken > 0;
+    if (walletDeposit && !address) { setRes({ kind: "bad", msg: "connect your wallet (top-right) — you deposit the token yourself" }); return; }
     setBusy(true);
     const step1 = existing ? "attach the Governor to your token" : "deploy the ERC-20 + Governor";
-    const steps = [step1, f.treasury ? "create the Bloxchain governed treasury + mandate" : null, f.liquidity && !existing ? "seed a Uniswap pool" : null].filter(Boolean).join(" -> ");
+    const steps = [step1, f.treasury ? "create the Bloxchain governed treasury + mandate" : null, walletDeposit ? "you deposit your token (wallet signs)" : null, f.liquidity && !existing ? "seed a Uniswap pool" : null].filter(Boolean).join(" -> ");
     setRes({ kind: "info", msg: `Plugging in: ${steps}... ~30-60s on Sepolia.` });
     const d = await api("/api/agentic/create", { name: f.name, symbol: f.symbol, existingToken: existing ? f.existingAddr.trim() : undefined, withTreasury: f.treasury, depositToken: Number(f.depositToken) || undefined, depositUsdc: Number(f.depositUsdc) || undefined, withLiquidity: f.liquidity && !existing, liqToken: Number(f.liqToken) || undefined, liqUsdc: Number(f.liqUsdc) || undefined, creator: address });
+    if (!d?.id) { setBusy(false); setRes({ kind: "bad", msg: "x " + (d?.error || "failed") }); return; }
+    if (walletDeposit && d.account && d.token) {
+      try {
+        setRes({ kind: "info", msg: `treasury ${short(d.account)} ready — confirm in your wallet to deposit ${depToken.toLocaleString()} $${d.symbol}…` });
+        await walletDepositToken(d.token as `0x${string}`, d.account as `0x${string}`, depToken, address!);
+      } catch (e: any) {
+        setBusy(false);
+        setRes({ kind: "bad", msg: `DAO created, but the deposit was rejected/failed: ${e?.shortMessage || e?.message || "cancelled"}. You can deposit from the DAO page.` });
+        go("plugdao", d.id);
+        return;
+      }
+    }
     setBusy(false);
-    if (d?.id) go("plugdao", d.id); else setRes({ kind: "bad", msg: "x " + (d?.error || "failed") });
+    go("plugdao", d.id);
   };
   const mintUsdc = async (amt: string) => {
     setRes({ kind: "info", msg: `minting ${Number(amt).toLocaleString()} test USDC…` });
@@ -708,7 +724,7 @@ function PlugHome({ go }: { go: Nav }) {
           ? <>
               <input placeholder="existing ERC-20 contract address (0x…)" value={f.existingAddr} onChange={(e) => setF({ ...f, existingAddr: e.target.value })} style={{ width: "100%" }} />
               <input placeholder="DAO name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} style={{ width: "100%", marginTop: 10 }} />
-              <div className="muted" style={{ fontSize: 11.5, marginTop: 8 }}>We read the token on-chain and attach a token-weighted Governor. Holders fund the treasury's token side; the platform seeds some USDC to get the agents working.</div>
+              <div className="muted" style={{ fontSize: 11.5, marginTop: 8 }}>We read the token on-chain and attach a token-weighted Governor + a Bloxchain governed treasury. <b>You deposit the token side yourself</b> — your wallet signs the transfer into the treasury — while the platform seeds some test USDC so the agents can trade.</div>
             </>
           : <div className="grid c2"><input placeholder="DAO / token name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /><input placeholder="TICKER" value={f.symbol} onChange={(e) => setF({ ...f, symbol: e.target.value })} /></div>}
         <div style={{ marginTop: 14, borderTop: "2px dashed #1c214733", paddingTop: 12 }}>
@@ -716,7 +732,7 @@ function PlugHome({ go }: { go: Nav }) {
             <div><div style={{ fontWeight: 900, fontSize: 13 }}>🏛️ Create a governed treasury <Help>Powered by <b>Bloxchain</b>: funds live in a smart-contract account with an on-chain allowlist, agent roles, a guardian veto and a 1-day timelock — not a plain wallet. Agents can spend inside the mandate; anything off-mandate reverts. Leave <b>OFF</b> for a governance-only DAO (vote, but no treasury the agents can touch).</Help></div><div className="muted" style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: ".1em", marginTop: 2 }}>optional</div></div>
             {seg(f.treasury, (v) => setF({ ...f, treasury: v }))}
           </div>
-          {f.treasury && <div className="row" style={{ marginTop: 8 }}><span className="muted" style={{ fontSize: 12 }}>deposit</span>{!existing && <><input type="number" value={f.depositToken} onChange={(e) => setF({ ...f, depositToken: e.target.value })} style={{ width: 150 }} /><span className="muted" style={{ fontSize: 12 }}>tokens +</span></>}<input type="number" value={f.depositUsdc} onChange={(e) => setF({ ...f, depositUsdc: e.target.value })} style={{ width: 110 }} /><span className="muted" style={{ fontSize: 12 }}>USDC</span><button className="ghost" style={mintBtn} onClick={() => mintUsdc(f.depositUsdc)}>＋ mint USDC</button></div>}
+          {f.treasury && <div className="row" style={{ marginTop: 8 }}><span className="muted" style={{ fontSize: 12 }}>deposit</span><input type="number" value={f.depositToken} onChange={(e) => setF({ ...f, depositToken: e.target.value })} style={{ width: 150 }} /><span className="muted" style={{ fontSize: 12 }}>tokens {existing ? "(you sign)" : ""}+</span><input type="number" value={f.depositUsdc} onChange={(e) => setF({ ...f, depositUsdc: e.target.value })} style={{ width: 110 }} /><span className="muted" style={{ fontSize: 12 }}>USDC</span><button className="ghost" style={mintBtn} onClick={() => mintUsdc(f.depositUsdc)}>＋ mint USDC</button></div>}
         </div>
         {!existing && <div style={{ marginTop: 12, borderTop: "2px dashed #1c214733", paddingTop: 12 }}>
           <div className="row" style={{ justifyContent: "space-between", alignItems: "center" }}>
@@ -747,6 +763,7 @@ function PlugDao({ id, go }: { id: string; go: Nav }) {
   const [power, setPower] = useState<number | null>(null);
   const [msg, setMsg] = useState<any>(null);
   const [busy, setBusy] = useState(false);
+  const [dep, setDep] = useState("1000000");
   const load = () => api("/api/agentic/" + id).then((x) => (x?.error ? go("plug") : setD(x)));
   useEffect(() => { load(); api("/api/agents").then((a) => setAgents(Array.isArray(a) ? a : [])); }, [id]);
   useEffect(() => { if (address) api(`/api/agentic/${id}/power?addr=${address}`).then((r) => setPower(r?.power ?? 0)); else setPower(null); }, [id, address]);
@@ -764,6 +781,14 @@ function PlugDao({ id, go }: { id: string; go: Nav }) {
   const propose = async () => { setBusy(true); setMsg({ kind: "info", msg: "🔎 Analyst proposing on-chain…" }); const r = await api(`/api/agentic/${id}/propose`, {}); setBusy(false); setMsg(r?.ok ? { kind: "ok", msg: `🔎 Analyst proposed “${r.title}” on-chain`, url: r.txUrl } : { kind: "bad", msg: r?.error || "failed" }); load(); };
   const exec = async (pid: number) => { setBusy(true); setMsg({ kind: "info", msg: "🤖 Treasurer executing on-chain…" }); const r = await api(`/api/agentic/${id}/execute`, { pid }); setBusy(false); const t = r?.treasury; setMsg(r?.ok ? { kind: "ok", msg: "executed on-chain by the Treasurer" + (t?.txId ? ` · ${t.note}` : t?.error ? ` · ${t.error}` : ""), url: r.txUrl } : { kind: "bad", msg: r?.error || "failed" }); load(); };
   const veto = async (pid: number) => { setBusy(true); setMsg({ kind: "info", msg: "🛡️ Guardian vetoing on-chain…" }); const r = await api(`/api/agentic/${id}/veto`, { pid }); setBusy(false); setMsg(r?.ok ? { kind: "ok", msg: "vetoed on-chain by the Guardian", url: r.txUrl } : { kind: "bad", msg: r?.error || "failed" }); load(); };
+  // "Bring your token": deposit more of this DAO's token into its governed treasury, signed by your own wallet.
+  const deposit = async () => {
+    if (!address) return setMsg({ kind: "bad", msg: "connect your wallet to deposit" });
+    const amt = Number(dep) || 0;
+    if (amt <= 0) return setMsg({ kind: "bad", msg: "enter an amount to deposit" });
+    try { setBusy(true); setMsg({ kind: "info", msg: `confirm in your wallet to deposit ${amt.toLocaleString()} $${d.symbol} into the treasury…` }); const h = await walletDepositToken(d.token as `0x${string}`, d.account as `0x${string}`, amt, address); setMsg({ kind: "ok", msg: `deposited ${amt.toLocaleString()} $${d.symbol} into the governed treasury`, url: tx(h) }); } catch (e: any) { setMsg({ kind: "bad", msg: e?.shortMessage || e?.message || "deposit rejected" }); }
+    setBusy(false); load();
+  };
   return (
     <>
       <div className="row" style={{ justifyContent: "space-between" }}>
@@ -785,6 +810,7 @@ function PlugDao({ id, go }: { id: string; go: Nav }) {
         <div className="card kpi"><div className="n">{(d.proposals || []).filter((x: any) => x.state === "active").length}</div><div className="l">🗳 active props</div></div>
       </div>
       <div className="mono" style={{ fontSize: 11, marginTop: 6 }}>{d.accountUrl && <><a href={d.accountUrl} target="_blank" style={{ color: "var(--neon)" }}>⛓ governed treasury ↗</a> · </>}<a href={d.governorUrl} target="_blank" style={{ color: "var(--neon)" }}>Governor {short(d.governor)} ↗</a> · <a href={d.tokenUrl} target="_blank" style={{ color: "var(--neon)" }}>token ↗</a>{d.pairUrl && <> · <a href={d.pairUrl} target="_blank" style={{ color: "var(--neon)" }}>Uniswap pool ↗</a></>}</div>
+      {d.hasTreasury && d.account && <div className="row" style={{ marginTop: 10, alignItems: "center", gap: 8, flexWrap: "wrap" }}><span className="muted" style={{ fontSize: 12 }}>🪙 bring your token — deposit ${d.symbol} into the governed treasury (your wallet signs):</span><input type="number" value={dep} onChange={(e) => setDep(e.target.value)} style={{ width: 140 }} /><button className="btn small" disabled={busy} onClick={deposit}>deposit ${d.symbol}</button></div>}
       <AgentCapabilities symbol={d.symbol} />
       <div className="section-t">the agents — on-chain identities</div>
       <div className="grid c3">{agents.map((a) => (
