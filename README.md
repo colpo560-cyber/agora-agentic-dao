@@ -82,9 +82,19 @@ The full flow runs end-to-end on Sepolia. Contracts and demo transactions:
 
 ## Roadmap
 
-- **Next (Uniswap track, progressive-commitment Day 5):** replace the guardian veto at the *edge* with a
-  **futarchy decision market built on Uniswap v4 conditional pools** — the market, not a lone human,
-  releases out-of-mandate actions. That makes Uniswap the decision engine, not a bolt-on.
+Agora runs end-to-end today: any ERC-20 → optional Bloxchain-governed treasury → optional Uniswap
+market → on-chain agents, all live on Sepolia. Where it goes next:
 
-MIT. The mandate pattern plugs into **any ERC-20** — point the allowlist + roles at a different token
-and treasury and the same runtime applies.
+- **Futarchy at the edge:** replace the Guardian's human veto with a **decision market on Uniswap v4
+  conditional pools** — a market, not a lone human, decides whether an out-of-mandate action is
+  released. This makes Uniswap the DAO's *decision engine*, not just its trading venue.
+- **Mainnet + more venues:** graduate from Sepolia and route treasury ops across additional AMMs and fee tiers.
+- **Richer agent strategies:** inventory-aware market-making, scheduled buyback-and-burn, and treasury
+  diversification — all still bounded by the same on-chain mandate.
+
+The mandate pattern is token-agnostic: point the allowlist + roles at a different token and treasury,
+and the same runtime applies to **any ERC-20**.
+
+## License
+
+MIT.
